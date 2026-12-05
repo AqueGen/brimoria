@@ -1,0 +1,31 @@
+{
+  "productName": "Brimoria Visual Fixture",
+  "identifier": "io.github.aquegen.brimoria.visual-fixture",
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "create": false,
+        "title": "Brimoria Fixture",
+        "width": 760,
+        "height": 560,
+        "minWidth": 560,
+        "minHeight": 420,
+        "dragDropEnabled": false
+      },
+      {
+        "label": "popup",
+        "create": false,
+        "url": "popup.html",
+        "title": "Brimoria Fixture",
+        "width": 320,
+        "height": 420,
+        "decorations": false,
+        "visible": false,
+        "skipTaskbar": true,
+        "alwaysOnTop": true,
+        "resizable": false
+      }
+    ]
+  }
+}

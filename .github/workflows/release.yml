@@ -1,0 +1,154 @@
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of an existing draft release to build, verify and publish again (for example v0.1.0)
+        required: true
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+      sha: ${{ steps.release.outputs.sha }}
+      upload_url: ${{ steps.release.outputs.upload_url }}
+    steps:
+      - uses: googleapis/release-please-action@v4
+        id: release
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  target:
+    needs: release-please
+    if: always() && (needs.release-please.outputs.release_created == 'true' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.resolve.outputs.tag }}
+      sha: ${{ steps.resolve.outputs.sha }}
+      release_id: ${{ steps.resolve.outputs.release_id }}
+    steps:
+      - id: resolve
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          RP_TAG: ${{ needs.release-please.outputs.tag_name }}
+          RP_SHA: ${{ needs.release-please.outputs.sha }}
+          RP_UPLOAD_URL: ${{ needs.release-please.outputs.upload_url }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            release=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.tag_name == \"$INPUT_TAG\" and .draft) | [.id, .target_commitish] | @tsv")
+            if [ -z "$release" ]; then echo "No draft release with tag $INPUT_TAG"; exit 1; fi
+            id=$(printf '%s' "$release" | cut -f1)
+            sha=$(printf '%s' "$release" | cut -f2)
+            tag="$INPUT_TAG"
+          else
+            id=$(printf '%s' "$RP_UPLOAD_URL" | sed -E 's#.*/releases/([0-9]+)/assets.*#\1#')
+            sha="$RP_SHA"
+            tag="$RP_TAG"
+          fi
+          case "$id" in ''|*[!0-9]*) echo "Could not resolve the release id"; exit 1;; esac
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "release_id=$id" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: target
+    if: always() && needs.target.result == 'success'
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - platform: windows-latest
+            args: ""
+          - platform: macos-latest
+            args: "--target aarch64-apple-darwin"
+          - platform: macos-latest
+            args: "--target x86_64-apple-darwin"
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          ref: ${{ needs.target.outputs.sha }}
+      - name: Check the updater public key is set
+        shell: bash
+        run: |
+          node -e '
+            const k = require("./src-tauri/tauri.conf.json").plugins.updater.pubkey;
+            if (!k || k === "REPLACE_WITH_PUBLIC_KEY") { console.error("plugins.updater.pubkey is not set"); process.exit(1); }
+          '
+      - uses: pnpm/action-setup@v4.4.0
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: pnpm install --frozen-lockfile
+      - run: cargo metadata --locked --format-version 1 --manifest-path src-tauri/Cargo.toml > /dev/null
+        shell: bash
+      - uses: tauri-apps/tauri-action@action-v1.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          releaseId: ${{ needs.target.outputs.release_id }}
+          uploadUpdaterJson: true
+          updaterJsonPreferNsis: true
+          args: ${{ matrix.args }}
+
+  publish:
+    needs: [target, build]
+    if: always() && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RELEASE_ID: ${{ needs.target.outputs.release_id }}
+      TAG: ${{ needs.target.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          ref: ${{ needs.target.outputs.sha }}
+      - run: sudo apt-get install -y minisign
+      - name: Download the draft assets
+        run: |
+          mkdir gate
+          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets?per_page=100" --jq '.[] | [.id, .name] | @tsv' > gate/assets.tsv
+          while IFS="$(printf '\t')" read -r id name; do
+            gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$id" > "gate/$id"
+          done < gate/assets.tsv
+      - name: Check every updater entry is signed with the key clients trust
+        run: |
+          node scripts/release-gate.mjs manifest gate "$TAG" "$GITHUB_REPOSITORY" src-tauri/tauri.conf.json
+          while IFS="$(printf '\t')" read -r sig id; do
+            minisign -V -p gate/updater.pub -m "gate/$id" -x "gate/$sig"
+          done < gate/checks.tsv
+      - name: Publish the release
+        run: |
+          status=$(curl -sS -o latest-release.json -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/latest")
+          make_latest=$(node scripts/release-gate.mjs latest "$TAG" "$status" latest-release.json)
+          if [ "$make_latest" = false ]; then echo "$TAG is older than the published latest release, so it is not marked latest"; fi
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" -F draft=false -f make_latest=$make_latest > /dev/null

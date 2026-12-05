@@ -1,0 +1,11 @@
+{
+  "productName": "Brimoria Notification Fixture",
+  "identifier": "io.github.aquegen.brimoria.notification-fixture",
+  "app": {
+    "windows": []
+  },
+  "bundle": {
+    "createUpdaterArtifacts": false,
+    "useLocalToolsDir": true
+  }
+}

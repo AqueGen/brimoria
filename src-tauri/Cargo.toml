@@ -1,0 +1,57 @@
+[package]
+name = "brimoria"
+version = "0.1.0"
+description = "Brimoria - AI agent account switcher"
+authors = ["AqueGen"]
+license = "MIT"
+edition = "2024"
+
+[lib]
+name = "brimoria_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[features]
+notification-fixture = []
+visual-fixture = []
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-positioner = { version = "2.4", features = ["tray-icon"] }
+tauri-plugin-autostart = "2.7"
+tauri-plugin-notification = "2.8.1"
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+base64 = "0.23.1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "io-util", "process", "sync", "time"] }
+sys-locale = "0.3.2"
+futures = { version = "0.3", default-features = false, features = ["std"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+memchr = "2"
+chrono = { version = "0.4.45", default-features = false, features = ["std", "clock"] }
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls-no-provider"] }
+rustls = { version = "0.23.46", default-features = false, features = ["ring", "std"] }
+ring = "0.17"
+rusqlite = { version = "0.43", default-features = false, features = ["libsqlite3-sys", "bundled"] }
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-single-instance = "2.5"
+tauri-plugin-updater = "2.14.1"
+minisign-verify = "0.3"
+
+[target.'cfg(windows)'.dependencies]
+notify-rust = "4.19.0"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Security", "Win32_Security_Authorization", "Win32_Storage_FileSystem", "Win32_System_Diagnostics_ToolHelp", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true
+
+[dev-dependencies]
+tempfile = "3"

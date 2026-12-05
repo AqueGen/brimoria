@@ -1,0 +1,23 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, test, expect, vi } from "vitest";
+import { fixtureSnapshot } from "../dev/fixtures";
+const call = vi.fn();
+vi.mock("../state/tauri", () => ({call: (...a: unknown[]) => call(...a)}));
+import { AccountDetails } from "./AccountDetails";
+beforeEach(() => {call.mockReset();});
+test.each(["claude","codex"] as const)("alias set, collision and clear retain %s immutable ownership", async service => {
+  const a = {...fixtureSnapshot("combined").accounts[1],service};
+  call.mockResolvedValue(undefined);
+  render(<AccountDetails account={a} />);
+  const input = screen.getByRole("textbox", {name:"Alias"});
+  await userEvent.clear(input); await userEvent.type(input,"Work");
+  await userEvent.click(screen.getByRole("button", {name:"Save alias"}));
+  expect(call).toHaveBeenLastCalledWith("set_account_alias", {service,id:a.provider!.id,alias:"Work"});
+  call.mockRejectedValueOnce("duplicate");
+  await userEvent.click(screen.getByRole("button", {name:"Save alias"}));
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  await userEvent.click(screen.getByRole("button", {name:"Clear alias"}));
+  expect(call).toHaveBeenLastCalledWith("set_account_alias", {service,id:a.provider!.id,alias:null});
+  expect((input as HTMLInputElement).value).toBe("");
+});

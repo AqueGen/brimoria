@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Brimoria - settings</title>
+<style>
+:root{--bg:#0f172a;--card:#1b2336;--muted:#272f42;--line:#334155;--text:#f8fafc;--sub:#a8b5c8;--ok:#22c55e;--warn:#f59e0b;--crit:#ef4444;--claude:#d97757;--codex:#38bdf8;--btn:#e2e8f0;--btntext:#0f172a;--shadow:0 12px 32px rgba(0,0,0,.5);}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font:14px/1.45 "IBM Plex Sans","Segoe UI",system-ui,sans-serif;overflow:hidden}
+.mono,.num{font-family:"JetBrains Mono",Consolas,monospace;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;cursor:pointer}
+svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:2px solid var(--codex);outline-offset:2px}
+.sub{color:var(--sub)} .small{font-size:13px}
+/* buttons: 3 kinds only */
+.btn{height:34px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--muted);font-weight:600;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn.primary{background:var(--btn);color:var(--btntext);border-color:var(--btn)}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--crit);border-color:var(--crit);background:transparent}
+.btn.sm{height:30px;padding:0 10px;font-size:13px}
+.icon-btn{width:34px;height:34px;border-radius:8px;border:1px solid transparent;background:transparent;display:inline-grid;place-items:center;color:var(--sub)}
+.icon-btn:hover{background:var(--muted);color:var(--text)}
+/* chips */
+.chip{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:11px;font-size:13px;font-weight:600;background:var(--muted);color:var(--sub);white-space:nowrap}
+.chip.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.chip.warn{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.chip.crit{background:color-mix(in srgb,var(--crit) 18%,transparent);color:var(--crit)}
+.chip.plan{font-weight:500}
+.badge{width:22px;height:22px;border-radius:6px;display:inline-grid;place-items:center;font-weight:700;font-size:13px;color:#0f172a}
+.badge.claude{background:var(--claude)} .badge.codex{background:var(--codex)}
+/* shell */
+.app{height:100vh;display:flex}
+.rail{width:200px;flex:none;border-right:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column;gap:4px;background:var(--bg)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px;padding:0 8px 14px}
+.navitem{display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;border-radius:8px;color:var(--sub);font-weight:600;position:relative}
+.navitem.on{background:var(--muted);color:var(--text)}
+.navitem.on::before{content:"";position:absolute;left:-12px;top:8px;bottom:8px;width:3px;border-radius:2px;background:var(--text)}
+.navitem .count{margin-left:auto}
+.main{flex:1;min-width:0;overflow:hidden;display:flex;flex-direction:column}
+.top{height:52px;flex:none;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px;padding:0 16px}
+.top .brand{padding:0 12px 0 0}
+.tabs{display:flex;gap:2px;height:100%}
+.tab{display:flex;align-items:center;gap:6px;padding:0 12px;font-weight:600;color:var(--sub);border-bottom:2px solid transparent;height:100%}
+.tab.on{color:var(--text);border-color:var(--text)}
+.sp{flex:1}
+.page{flex:1;overflow:hidden;padding:16px}
+.wrap{max-width:960px;margin:0 auto}
+.pagehead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.pagehead h1{font-size:20px;font-weight:700}
+/* attention strip */
+.attn{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.attn .a{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:13px}
+.attn .a b{font-weight:600}
+.attn .a.warn{border-color:color-mix(in srgb,var(--warn) 55%,var(--line))}
+.attn .a.crit{border-color:color-mix(in srgb,var(--crit) 55%,var(--line))}
+/* account list */
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.group{margin-bottom:12px;overflow:hidden}
+.ghead{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.ghead h2{font-size:15px;font-weight:700;white-space:nowrap}.ghead .meta{white-space:nowrap}
+.ghead .meta{font-size:13px;color:var(--sub)}
+.split{display:inline-flex}
+.split .btn:first-child{border-radius:8px 0 0 8px}
+.split .btn:last-child{border-radius:0 8px 8px 0;padding:0 8px;border-left:0}
+.cols,.row{display:grid;align-items:center;column-gap:12px;padding:0 14px}
+.cols{height:30px;font-size:13px;color:var(--sub);font-weight:600;border-bottom:1px solid var(--line)}
+.row{min-height:54px;padding-top:4px;padding-bottom:4px;border-bottom:1px solid var(--line);position:relative}
+.row:last-child{border-bottom:0}
+.row.active{background:color-mix(in srgb,var(--text) 5%,transparent)}
+.row.active::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--ok)}
+.row.blocked.active::before{background:var(--crit)}
+.narrow .cols,.narrow .row{grid-template-columns:minmax(0,1fr) 150px 150px 96px 34px}
+.wide .cols,.wide .row{grid-template-columns:minmax(0,1fr) 150px 150px 130px 110px 96px 34px}
+.who{min-width:0}
+.who .name{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;gap:8px;align-items:center}
+.who .line2{display:flex;gap:6px;align-items:center;margin-top:3px;flex-wrap:nowrap;overflow:hidden}
+.q{display:grid;gap:3px}
+.q .t{display:flex;align-items:center;gap:8px}
+.q .p{font-weight:700;font-size:14px;width:40px;text-align:right}
+.q .r{font-size:13px;color:var(--sub);padding-left:48px;white-space:nowrap}
+.bar{flex:1;height:8px;border-radius:4px;background:var(--muted);position:relative;overflow:visible}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.bar .tick{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--sub);opacity:.7;left:90%}
+.ok-c i{background:var(--ok)} .warn-c i{background:var(--warn)} .crit-c i{background:var(--crit)}
+.ok-t{color:var(--text)} .warn-t{color:var(--warn)} .crit-t{color:var(--crit)}
+.nodata{color:var(--sub);font-size:13px}
+.hint{font-size:13px;color:var(--sub)}
+/* info + popover */
+.info{width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--sub);display:inline-grid;place-items:center;font-size:13px;font-weight:700;font-family:serif;font-style:italic;padding:0;position:relative}
+.info[aria-expanded=true]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.pop{position:absolute;z-index:20;width:340px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:14px 16px;font-size:14px}
+.pop h4{font-size:14px;margin-bottom:6px}
+.pop p{margin:0 0 8px;color:var(--text)}
+.pop p b{color:var(--sub);font-weight:600;display:block;font-size:13px}
+.pop .foot{display:flex;justify-content:space-between;color:var(--sub);font-size:13px;border-top:1px solid var(--line);padding-top:8px;margin-top:4px}
+.pop::before{content:"";position:absolute;top:-6px;left:var(--ax,40px);width:10px;height:10px;background:var(--card);border-left:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg)}
+/* forms */
+.sect{margin-bottom:12px}
+.sect .shead{display:flex;align-items:center;padding:12px 16px;gap:10px;border-bottom:1px solid var(--line)}
+.sect .shead h3{font-size:15px;font-weight:700}
+.link{background:none;border:0;color:var(--sub);text-decoration:underline;font-size:13px;padding:0}
+.frow{display:grid;grid-template-columns:minmax(0,1fr) 300px;column-gap:20px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);min-height:56px}
+.frow:last-child{border-bottom:0}
+.frow .lab{font-weight:600;display:flex;align-items:center;gap:8px}
+.frow .help{font-size:13px;color:var(--sub);font-weight:400;margin-top:1px}
+.mod{width:8px;height:8px;border-radius:50%;background:var(--warn);display:inline-block}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--muted)}
+.seg button{border:0;background:transparent;height:32px;padding:0 12px;font-weight:600;color:var(--sub);display:flex;align-items:center;gap:6px}
+.seg button.on{background:var(--btn);color:var(--btntext)}
+.toggle{width:44px;height:26px;border-radius:13px;background:var(--ok);position:relative;display:inline-block;border:0}
+.toggle::after{content:"";position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff}
+.toggle.off{background:var(--line)} .toggle.off::after{right:auto;left:3px}
+.slider{display:flex;align-items:center;gap:12px}
+.slider .track{flex:1;height:6px;border-radius:3px;background:var(--line);position:relative}
+.slider .track i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--text)}
+.slider .track b{position:absolute;top:-8px;width:22px;height:22px;border-radius:50%;background:var(--text);margin-left:-11px;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.field{height:34px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 10px;display:flex;align-items:center;justify-content:space-between;width:100%}
+.callout{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+.callout.warn{border-color:color-mix(in srgb,var(--warn) 60%,var(--line))}
+.callout.ok{border-color:color-mix(in srgb,var(--ok) 55%,var(--line))}
+.callout .grow{flex:1}
+.callout h4{font-size:14px}
+.subnav{width:180px;flex:none;display:flex;flex-direction:column;gap:2px}
+.subnav a{padding:8px 10px;border-radius:8px;font-weight:600;color:var(--sub)}
+.subnav a.on{background:var(--muted);color:var(--text)}
+.scrim{position:absolute;inset:0;background:rgba(2,6,23,.62);display:grid;place-items:center;z-index:30}
+.dlg{width:640px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.dlg .dh{display:flex;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);font-weight:700;font-size:16px}
+.dlg .db{padding:16px 18px;display:grid;gap:14px}
+.dlg .df{display:flex;gap:8px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--line)}
+.opt{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.opt.sel{border-color:var(--text)}
+.opt .grow{flex:1}
+.opt h4{font-size:14px}
+.cb{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--sub);display:inline-grid;place-items:center}
+.cb:empty{opacity:.5}.cb.on{background:var(--text);border-color:var(--text);color:var(--bg)}
+.cb svg{width:12px;height:12px;stroke-width:3}
+.kv{display:grid;grid-template-columns:150px 1fr;row-gap:8px;font-size:14px}
+.kv dt{color:var(--sub)}
+
+body{width:1100px;height:760px}</style></head>
+<body class="wide"><div class="app wide"><nav class="rail" aria-label="Main">
+<div class="brand"><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke-width:2.4"><path d="M4 4v13a3 3 0 0 0 6 0V4M14 4v13a3 3 0 0 0 6 0V4M12 4v6"/></svg> Brimoria</div>
+<a class="navitem "><svg viewBox="0 0 24 24" aria-hidden="true" ><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg> Accounts</a>
+<a class="navitem "><svg viewBox="0 0 24 24" aria-hidden="true" ><path d="M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 1 0-6V6H3zM13 6v12"/></svg> Free resets <span class="chip warn count">2</span></a>
+<a class="navitem "><svg viewBox="0 0 24 24" aria-hidden="true" ><path d="M3 3v18h18M7 15l4-4 3 3 5-6"/></svg> History</a>
+<a class="navitem on"><svg viewBox="0 0 24 24" aria-hidden="true" ><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg> Settings</a>
+<div class="sp"></div>
+<div class="small sub" style="padding:8px 10px">Checked 20 s ago<br>v0.4.0 - up to date</div>
+</nav><main class="main"><div class="page" style="padding:24px;position:relative"><div class="wrap" style="max-width:820px;margin:0">
+<div class="pagehead"><h1>Settings</h1></div>
+<div style="display:flex;gap:24px;align-items:flex-start">
+<div class="subnav"><a>General</a><a class="on">Switching</a><a>Alerts and resets</a><a>Accounts and data</a></div>
+<div style="flex:1;min-width:0;position:relative">
+<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><span class="seg" role="tablist"><button class="on"><span class="badge claude" style="width:14px;height:14px;font-size:0"></span>Claude Code</button><button><span class="badge codex" style="width:14px;height:14px;font-size:0"></span>Codex</button></span><span class="hint">These rules apply to Claude Code accounts only.</span></div>
+<div class="callout ok" style="margin-bottom:12px"><svg viewBox="0 0 24 24" aria-hidden="true" ><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><div class="grow"><h4>What would Brimoria do right now?</h4><div>Nothing yet. Research is at 62%. At 90% Brimoria switches to <b>Work main</b> (it has the most room left).</div><div class="hint" style="margin-top:2px">This is a read-only check with your current settings. Nothing is switched.</div></div><button class="btn sm">Check again</button></div>
+<section class="card sect"><div class="shead"><h3>Basics</h3><div class="sp"></div><button class="link">Reset section to defaults</button></div>
+<div class="frow"><div><div class="lab">Switch accounts automatically <button class="info" aria-expanded="false" aria-label="About Switch accounts automatically">i</button></div><div class="help">When the account in use gets close to its limit, move to a better one.</div></div><div><span class="toggle" role="switch" aria-checked="true" aria-label="Switch accounts automatically"></span></div></div>
+<div class="frow"><div><div class="lab">Switch when usage reaches <button class="info" aria-expanded="true" aria-label="About Switch when usage reaches">i</button></div><div class="help">Used for both the 5-hour and the weekly limit.</div></div><div><div class="slider"><div class="track"><i style="width:90%"></i><b style="left:90%"></b></div><span class="num" style="width:44px;text-align:right;font-weight:700">90%</span></div></div></div>
+<div class="frow"><div><div class="lab">When switching, prefer <button class="info" aria-expanded="false" aria-label="About When switching, prefer">i</button></div></div><div><span class="seg"><button class="on">Most room left</button><button>Resets soonest</button></span></div></div>
+<div class="frow"><div><div class="lab"><span class="mod" title="Changed from default"></span>Warn me at <button class="info" aria-expanded="false" aria-label="About Warn me at">i</button></div><div class="help">A notification before the switch point.</div></div><div><div class="slider"><div class="track"><i style="width:85%;background:var(--warn)"></i><b style="left:85%"></b></div><span class="num" style="width:44px;text-align:right;font-weight:700">85%</span></div></div></div>
+</section>
+<section class="card sect"><button class="shead" style="width:100%;background:none;border:0;border-bottom:0;text-align:left" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" ><path d="M9 6l6 6-6 6"/></svg><h3>Advanced</h3><span class="hint">Most people never change these. Defaults work.</span></button></section>
+<p class="hint">Advanced: preferred account, limits that count, model limits, check interval, wait between switches, safety margin, failed checks before switching.</p>
+<div class="pop" style="top:330px;left:150px;--ax:24px" role="dialog" aria-label="About Switch when usage reaches">
+<h4>Switch when usage reaches</h4>
+<p><b>What it does</b>Brimoria moves to another account once the one in use has used this much of its limit.</p>
+<p><b>Effect on your limits</b>Lower: switches earlier, keeps more room in reserve, spreads work over more accounts. Higher: uses each account longer, but you may run into the limit before a switch.</p>
+<p><b>Default 90%</b>Change it if you often hit a limit in the middle of a task (lower it).</p>
+<div class="foot"><span>Esc or click outside to close</span><span class="mono">90%</span></div></div>
+</div></div></div></div></main></div></body></html>
