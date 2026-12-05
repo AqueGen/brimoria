@@ -60,7 +60,9 @@
   },
   "plugins": {
     "updater": {
-      "endpoints": ["https://github.com/AqueGen/brimoria/releases/latest/download/latest.json"],
+      "endpoints": [
+        "https://github.com/AqueGen/brimoria/releases/latest/download/latest.json"
+      ],
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEJFQzQ1MzdEMjE0MjM3OEMKUldTTU4wSWhmVlBFdnQ0Q2hBY0lCcnlYZjZVNFpiOWRzM0w5dzRBSTI2LzhEZWJXWmdhMUtsRW0K",
       "windows": {
         "installMode": "passive"
